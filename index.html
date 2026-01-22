@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>籍缇 JI TI | Haute Cuisine</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Noto Serif JP & SC for that premium feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;500;700&family=Noto+Serif+SC:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Serif SC', 'Noto Serif JP', serif;
+            background-color: #1c1917; /* stone-900 */
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Hide scrollbar for category list but allow scroll */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Subtle Fade In Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+        
+        /* Glassmorphism utilities */
+        .glass {
+            background: rgba(28, 25, 23, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-stone-950 text-stone-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Mock Data ---
+        const CATEGORIES = [
+            { id: 'omakase', name: 'お任せ', label: 'Omakase' },
+            { id: 'zensai', name: '前菜', label: 'Zensai' },
+            { id: 'sashimi', name: '刺身', label: 'Sashimi' },
+            { id: 'nigiri', name: '握り', label: 'Nigiri' },
+            { id: 'yakimono', name: '焼き物', label: 'Yakimono' },
+            { id: 'sake', name: '酒', label: 'Sake' },
+        ];
+
+        const MENU_ITEMS = [
+            // --- Omakase (1-10) ---
+            {
+                id: 1,
+                category: 'omakase',
+                name: '籍缇·冬之极',
+                jpName: '冬の極み',
+                price: 2880,
+                description: '主厨精选当日顶级食材，包含先付、向付、烧物、强肴、寿司十贯、止椀、甘味。需提前三日预订。',
+                image: 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?q=80&w=600&auto=format&fit=crop',
+                tags: ['主厨推荐', '需预订']
+            },
+            {
+                id: 2,
+                category: 'omakase',
+                name: '籍缇·旬',
+                jpName: '季節のコース',
+                price: 1680,
+                description: '以当季时令渔获为主，展现季节更迭的细腻风味。包含刺身五点、寿司八贯及烤物。',
+                image: 'https://images.unsplash.com/photo-1559339352-11d035aa65de?q=80&w=600&auto=format&fit=crop',
+                tags: ['人气']
+            },
+            {
+                id: 3,
+                category: 'omakase',
+                name: '籍缇·极',
+                jpName: '極上お任せ',
+                price: 2280,
+                description: '奢华体验，包含A5和牛、顶级海胆、蓝鳍金枪鱼大腹等珍稀食材。',
+                image: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 4,
+                category: 'omakase',
+                name: '昼食·特选',
+                jpName: 'ランチ特選',
+                price: 880,
+                description: '午间限定。精选寿司十二贯，搭配茶碗蒸与味噌汤。',
+                image: 'https://images.unsplash.com/photo-1621800043295-a73fe2f7e8ef?q=80&w=600&auto=format&fit=crop',
+                tags: ['午市限定']
+            },
+            {
+                id: 5,
+                category: 'omakase',
+                name: '料理长特别怀石',
+                jpName: 'シェフのお任せ懐石',
+                price: 3500,
+                description: '完全由料理长根据当日情绪与食材即兴创作，独一无二的味觉旅程。',
+                image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?q=80&w=600&auto=format&fit=crop',
+                tags: ['需预订', '顶级']
+            },
+            {
+                id: 6,
+                category: 'omakase',
+                name: '全素·精进料理',
+                jpName: '精進料理',
+                price: 1280,
+                description: '使用顶级京野菜与昆布高汤，展现素食的深邃与禅意。',
+                image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=600&auto=format&fit=crop',
+                tags: ['素食']
+            },
+            {
+                id: 7,
+                category: 'omakase',
+                name: '金枪鱼尽享套餐',
+                jpName: 'マグロ尽くし',
+                price: 2680,
+                description: '从赤身、中腹到大腹，甚至是稀有的脑天肉，全方位品鉴蓝鳍金枪鱼。',
+                image: 'https://images.unsplash.com/photo-1579631542720-3a87824fff86?q=80&w=600&auto=format&fit=crop',
+                tags: ['金枪鱼控']
+            },
+            {
+                id: 8,
+                category: 'omakase',
+                name: '海胆品鉴宴',
+                jpName: '雲丹食べ比べ',
+                price: 2980,
+                description: '汇集北海道、青森、俄罗斯等地产区的五种海胆，奢华至极。',
+                image: 'https://images.unsplash.com/photo-1615887023516-9b6bcd559e87?q=80&w=600&auto=format&fit=crop',
+                tags: ['限量']
+            },
+            {
+                id: 9,
+                category: 'omakase',
+                name: '和牛怀石',
+                jpName: '和牛懐石',
+                price: 2480,
+                description: '以松阪牛与神户牛为核心，结合刺身、寿喜烧、炭烤等多种烹饪方式。',
+                image: 'https://images.unsplash.com/photo-1558030006-45067198663e?q=80&w=600&auto=format&fit=crop',
+                tags: ['肉食者']
+            },
+            {
+                id: 10,
+                category: 'omakase',
+                name: '儿童·手鞠寿司膳',
+                jpName: 'お子様手まり寿司',
+                price: 480,
+                description: '专为儿童设计的迷你手鞠寿司，搭配熟食与果汁，造型可爱。',
+                image: 'https://images.unsplash.com/photo-1553621042-f6e147245754?q=80&w=600&auto=format&fit=crop',
+                tags: ['儿童']
+            },
+
+            // --- Zensai / Appetizers (11-20) ---
+            {
+                id: 11,
+                category: 'zensai',
+                name: '海胆豆腐与鱼子酱',
+                jpName: '雲丹豆腐 キャビア添え',
+                price: 188,
+                description: '北海道马粪海胆融入自制玉子豆腐，搭配里海奥斯特拉鱼子酱。',
+                image: 'https://images.unsplash.com/photo-1634563851608-f4b6c33c2e11?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 12,
+                category: 'zensai',
+                name: '鮟鱇鱼肝',
+                jpName: 'あん肝',
+                price: 128,
+                description: '被称为“海中鹅肝”，口感细腻绵密，搭配特制柚子醋冻。',
+                image: 'https://images.unsplash.com/photo-1541529086526-db283c563270?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 13,
+                category: 'zensai',
+                name: '白子天妇罗',
+                jpName: '白子の天ぷら',
+                price: 168,
+                description: '冬季限定。外酥里嫩，如奶油般爆浆的口感。',
+                image: 'https://images.unsplash.com/photo-1606132745772-970670d8923a?q=80&w=600&auto=format&fit=crop',
+                tags: ['冬季限定']
+            },
+            {
+                id: 14,
+                category: 'zensai',
+                name: '矶煮鲍鱼',
+                jpName: '蒸し鮑',
+                price: 268,
+                description: '使用清酒与昆布慢煮六小时，肉质弹牙，佐以鲍鱼肝酱。',
+                image: 'https://images.unsplash.com/photo-1630132104803-0599a3809df6?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 15,
+                category: 'zensai',
+                name: '松叶蟹醋冻',
+                jpName: '松葉ガニのジュレ',
+                price: 198,
+                description: '手工拆解松叶蟹肉，搭配土佐醋制作的透明啫喱。',
+                image: 'https://images.unsplash.com/photo-1542353979-66c59298e1e3?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 16,
+                category: 'zensai',
+                name: '萤火鱿冲漬',
+                jpName: 'ホタルイカの沖漬け',
+                price: 88,
+                description: '富山湾产萤火鱿，酱油腌制，绝佳的下酒小菜。',
+                image: 'https://images.unsplash.com/photo-1596450524453-61b559092418?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 17,
+                category: 'zensai',
+                name: '樱煮章鱼',
+                jpName: 'タコの桜煮',
+                price: 108,
+                description: '按摩一小时后的章鱼，口感柔软至极，色泽如樱花般粉嫩。',
+                image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 18,
+                category: 'zensai',
+                name: '黑松露茶碗蒸',
+                jpName: '黒トリュフの茶碗蒸し',
+                price: 128,
+                description: '滑嫩蛋羹上覆盖着浓郁的黑松露芡汁与现刨松露片。',
+                image: 'https://images.unsplash.com/photo-1505253668822-420420b3eaef?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 19,
+                category: 'zensai',
+                name: '柿种炸大虾',
+                jpName: '海老の柿の種揚げ',
+                price: 158,
+                description: '使用柿种代替面包糠，口感更加酥脆香浓。',
+                image: 'https://images.unsplash.com/photo-1625938144755-652e08e359b7?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 20,
+                category: 'zensai',
+                name: '京渍物拼盘',
+                jpName: '京漬物盛り合わせ',
+                price: 68,
+                description: '京都风味腌渍蔬菜，清爽解腻。',
+                image: 'https://images.unsplash.com/photo-1627993081977-8c381c1070e3?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+
+            // --- Sashimi (21-30) ---
+            {
+                id: 21,
+                category: 'sashimi',
+                name: '蓝鳍金枪鱼大腹',
+                jpName: '本マグロ大トロ',
+                price: 368,
+                description: '严选大间产野生蓝鳍金枪鱼，霜降纹理清晰，入口即化。',
+                image: 'https://images.unsplash.com/photo-1553621042-f6e147245754?q=80&w=600&auto=format&fit=crop',
+                tags: ['Top']
+            },
+            {
+                id: 22,
+                category: 'sashimi',
+                name: '蓝鳍金枪鱼中腹',
+                jpName: '本マグロ中トロ',
+                price: 298,
+                description: '油脂与酸度的完美平衡，最受欢迎的部位。',
+                image: 'https://images.unsplash.com/photo-1611143669185-af224c5e3252?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 23,
+                category: 'sashimi',
+                name: '活赤贝',
+                jpName: '赤貝',
+                price: 128,
+                description: '现开活赤贝，肉质脆嫩鲜甜，带有独特的海洋气息。',
+                image: 'https://images.unsplash.com/photo-1634629377488-829d50a24a66?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 24,
+                category: 'sashimi',
+                name: '牡丹虾',
+                jpName: 'ボタンエビ',
+                price: 158,
+                description: '北海道产特大牡丹虾，口感软糯甘甜，虾头可炸制。',
+                image: 'https://images.unsplash.com/photo-1559183533-a22384a3aa71?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 25,
+                category: 'sashimi',
+                name: '寒鰤鱼',
+                jpName: '寒ブリ',
+                price: 118,
+                description: '冬季最为肥美的鰤鱼，油脂丰富。',
+                image: 'https://images.unsplash.com/photo-1559846618-12c5b369527e?q=80&w=600&auto=format&fit=crop',
+                tags: ['冬季']
+            },
+            {
+                id: 26,
+                category: 'sashimi',
+                name: '缟鲹',
+                jpName: 'シマアジ',
+                price: 108,
+                description: '高级白身鱼代表，肉质紧实，脂肪清甜。',
+                image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 27,
+                category: 'sashimi',
+                name: '真鲷',
+                jpName: '真鯛',
+                price: 98,
+                description: '鱼中之王，皮霜造做法保留皮下脂肪的鲜美。',
+                image: 'https://images.unsplash.com/photo-1627050963777-6262453f65b4?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 28,
+                category: 'sashimi',
+                name: '活海胆刺身',
+                jpName: '生雲丹',
+                price: 388,
+                description: '整板呈上的新鲜海胆，无需调味，品尝最纯粹的甜味。',
+                image: 'https://images.unsplash.com/photo-1615887023516-9b6bcd559e87?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 29,
+                category: 'sashimi',
+                name: '象拔蚌',
+                jpName: 'ミル貝',
+                price: 198,
+                description: '口感爽脆，清甜多汁，切片薄如蝉翼。',
+                image: 'https://images.unsplash.com/photo-1543362145-207a27d6cb04?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 30,
+                category: 'sashimi',
+                name: '刺身七点盛',
+                jpName: 'お造り盛り合わせ',
+                price: 880,
+                description: '料理长严选当日七种顶级海鲜，视觉与味觉的双重享受。',
+                image: 'https://images.unsplash.com/photo-1582450871972-ab5ca641643d?q=80&w=600&auto=format&fit=crop',
+                tags: ['推荐']
+            },
+
+            // --- Nigiri Sushi (31-40) ---
+            {
+                id: 31,
+                category: 'nigiri',
+                name: '金目鲷',
+                jpName: '金目鯛',
+                price: 98,
+                description: '千叶县产，经过轻微炙烤（Aburi）激发皮下油脂香气。',
+                image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 32,
+                category: 'nigiri',
+                name: '北海道帆立贝',
+                jpName: 'ホタテ',
+                price: 88,
+                description: '肉厚肥美，撒上少许青柠盐，提升鲜甜度。',
+                image: 'https://images.unsplash.com/photo-1607301406259-dfb31435f563?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 33,
+                category: 'nigiri',
+                name: '小肌',
+                jpName: 'コハダ',
+                price: 68,
+                description: '江户前寿司的代表，醋渍程度完美，余韵悠长。',
+                image: 'https://images.unsplash.com/photo-1583623025817-d180a2221d0a?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 34,
+                category: 'nigiri',
+                name: '星鳗',
+                jpName: '穴子',
+                price: 108,
+                description: '煮至松软烂漫，涂上特制甜酱汁（Tsume）。',
+                image: 'https://images.unsplash.com/photo-1563124422-9578641155aa?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 35,
+                category: 'nigiri',
+                name: '枪鱿鱼',
+                jpName: 'ヤリイカ',
+                price: 58,
+                description: '精细的刀工切出花纹，入口糯黏甘甜，佐以海胆盐。',
+                image: 'https://images.unsplash.com/photo-1553621042-f6e147245754?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 36,
+                category: 'nigiri',
+                name: '车海老',
+                jpName: '車海老',
+                price: 138,
+                description: '现煮斑节虾，温度控制在人肌温度，肉质紧实弹牙。',
+                image: 'https://images.unsplash.com/photo-1616260177708-3f82998a6703?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 37,
+                category: 'nigiri',
+                name: '鲭鱼棒寿司',
+                jpName: '鯖の棒寿司',
+                price: 78,
+                description: '使用厚肉鲭鱼，包裹着白昆布，风味浓郁。',
+                image: 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 38,
+                category: 'nigiri',
+                name: '缘侧',
+                jpName: 'エンガワ',
+                price: 88,
+                description: '比目鱼鳍边肉，油脂极其丰富，炙烤后入口即化。',
+                image: 'https://images.unsplash.com/photo-1621800043295-a73fe2f7e8ef?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 39,
+                category: 'nigiri',
+                name: '鲑鱼籽军舰',
+                jpName: 'イクラ軍艦',
+                price: 118,
+                description: '自家酱油渍鲑鱼籽，如宝石般晶莹剔透，爆浆感十足。',
+                image: 'https://images.unsplash.com/photo-1552611052-33e04de081de?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 40,
+                category: 'nigiri',
+                name: '顶级海胆军舰',
+                jpName: '特上雲丹軍艦',
+                price: 228,
+                description: '堆得像小山一样高的顶级马粪海胆，极其奢华。',
+                image: 'https://images.unsplash.com/photo-1552611052-33e04de081de?q=80&w=600&auto=format&fit=crop',
+                tags: ['必点']
+            },
+
+            // --- Yakimono / Grilled (41-50) ---
+            {
+                id: 41,
+                category: 'yakimono',
+                name: '备长炭烤A5和牛',
+                jpName: 'A5ランク和牛の炭火焼き',
+                price: 580,
+                description: '宫崎县A5黑毛和牛，使用纪州备长炭高温锁汁，搭配喜马拉雅岩盐。',
+                image: 'https://images.unsplash.com/photo-1558030006-45067198663e?q=80&w=600&auto=format&fit=crop',
+                tags: ['招牌']
+            },
+            {
+                id: 42,
+                category: 'yakimono',
+                name: '西京烧银鳕鱼',
+                jpName: '銀ダラの西京焼き',
+                price: 228,
+                description: '使用京都白味噌腌制72小时，鱼肉奶香浓郁，甜咸适中。',
+                image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 43,
+                category: 'yakimono',
+                name: '盐烤喜知次',
+                jpName: 'キンキの塩焼き',
+                price: 480,
+                description: '深海红宝石，油脂极高，简单的盐烤最能体现其不凡身价。',
+                image: 'https://images.unsplash.com/photo-1549488352-84b259174095?q=80&w=600&auto=format&fit=crop',
+                tags: ['珍稀']
+            },
+            {
+                id: 44,
+                category: 'yakimono',
+                name: '蒲烧活鳗',
+                jpName: 'うなぎの蒲焼き',
+                price: 188,
+                description: '关东风做法，先蒸后烤，口感绵软，酱汁浓郁。',
+                image: 'https://images.unsplash.com/photo-1596561131751-615fc0f47b2c?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 45,
+                category: 'yakimono',
+                name: '烤帝王蟹脚',
+                jpName: 'タラバガニの焼き物',
+                price: 388,
+                description: '硕大的帝王蟹脚，炭火直烤，保留了蟹肉的原汁原味。',
+                image: 'https://images.unsplash.com/photo-1552590635-27c2c2128abf?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 46,
+                category: 'yakimono',
+                name: '盐烤特大明虾',
+                jpName: '車海老の塩焼き',
+                price: 168,
+                description: '虾壳烤至酥脆焦香，虾肉依然紧致Q弹。',
+                image: 'https://images.unsplash.com/photo-1629237617505-180a0614b8a2?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 47,
+                category: 'yakimono',
+                name: '烤河豚白子',
+                jpName: '焼きフグ白子',
+                price: 268,
+                description: '外皮微焦，内部如忌廉般丝滑，极致的美味。',
+                image: 'https://images.unsplash.com/photo-1607525387405-b0451df662b6?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 48,
+                category: 'yakimono',
+                name: '炭烤地鸡',
+                jpName: '地鶏の炭火焼き',
+                price: 98,
+                description: '选用名古屋交趾鸡，肉质劲道，炭香十足。',
+                image: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 49,
+                category: 'yakimono',
+                name: '厚切牛舌',
+                jpName: '厚切り牛タン',
+                price: 158,
+                description: '只选用牛舌根部最嫩的部位，口感爽脆多汁。',
+                image: 'https://images.unsplash.com/photo-1558030006-45067198663e?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 50,
+                category: 'yakimono',
+                name: '烤时蔬拼盘',
+                jpName: '焼き野菜盛り合わせ',
+                price: 88,
+                description: '当季新鲜蔬菜，如万愿寺辣椒、香菇、芦笋等。',
+                image: 'https://images.unsplash.com/photo-1511690656952-34342d5c2895?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+
+            // --- Sake / Drinks (51-60) ---
+            {
+                id: 51,
+                category: 'sake',
+                name: '十四代 龙之落子',
+                jpName: '十四代 龍の落とし子',
+                price: 3800,
+                description: '纯米大吟酿。高木酒造独家米种，果香馥郁，余韵悠长。720ml。',
+                image: 'https://images.unsplash.com/photo-1584225064785-c62a8b43d148?q=80&w=600&auto=format&fit=crop',
+                tags: ['酒王']
+            },
+            {
+                id: 52,
+                category: 'sake',
+                name: '獭祭 二割三分',
+                jpName: '獺祭 磨き二割三分',
+                price: 1280,
+                description: '精米步合23%，极致的纯净与花果香气。',
+                image: 'https://images.unsplash.com/photo-1568213816046-0ee1c45debef?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 53,
+                category: 'sake',
+                name: '伯乐星 纯米大吟酿',
+                jpName: '伯楽星',
+                price: 880,
+                description: '究极的佐餐酒，口感清爽干冽，绝不抢食物风头。',
+                image: 'https://images.unsplash.com/photo-1584225064785-c62a8b43d148?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 54,
+                category: 'sake',
+                name: '黑龙 石田屋',
+                jpName: '黒龍 石田屋',
+                price: 4800,
+                description: '熟成大吟酿，口感圆润柔滑，如丝绸般的高级质感。',
+                image: 'https://images.unsplash.com/photo-1516600164266-f3b8166ae679?q=80&w=600&auto=format&fit=crop',
+                tags: ['限量']
+            },
+            {
+                id: 55,
+                category: 'sake',
+                name: '作 雅乃智',
+                jpName: '作 雅乃智',
+                price: 680,
+                description: '如百合花般的香气，入口微甘，后味清爽。',
+                image: 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 56,
+                category: 'sake',
+                name: '山崎 12年',
+                jpName: '山崎 12年',
+                price: 2680,
+                description: '日本威士忌代表，带有东方檀香与蜂蜜的复杂香气。',
+                image: 'https://images.unsplash.com/photo-1569949984639-51006527b876?q=80&w=600&auto=format&fit=crop',
+                tags: ['Whisky']
+            },
+            {
+                id: 57,
+                category: 'sake',
+                name: '响 和风醇韵',
+                jpName: '響 JAPANESE HARMONY',
+                price: 1880,
+                description: '调和威士忌的巅峰，口感柔和平衡，适合加冰饮用。',
+                image: 'https://images.unsplash.com/photo-1527281400683-1aadd7792191?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 58,
+                category: 'sake',
+                name: '惠比寿啤酒',
+                jpName: 'ヱビスビール',
+                price: 68,
+                description: '100%麦芽酿造，泡沫丰富细腻，拥有独特的苦味与回甘。',
+                image: 'https://images.unsplash.com/photo-1535958636474-b021ee8876a3?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 59,
+                category: 'sake',
+                name: '纪州南高梅酒',
+                jpName: '紀州南高梅酒',
+                price: 88,
+                description: '使用完熟南高梅酿造，酸甜适度，香气浓郁。',
+                image: 'https://images.unsplash.com/photo-1569949984639-51006527b876?q=80&w=600&auto=format&fit=crop',
+                tags: []
+            },
+            {
+                id: 60,
+                category: 'sake',
+                name: '静冈玉露',
+                jpName: '静岡 玉露',
+                price: 58,
+                description: '低温冷萃，保留了玉露独特的鲜爽旨味（Umami），无酒精首选。',
+                image: 'https://images.unsplash.com/photo-1627435601361-ec25f5b1d0e5?q=80&w=600&auto=format&fit=crop',
+                tags: ['无酒精']
+            }
+        ];
+
+        // --- Icons (SVG Components) ---
+        const Icons = {
+            Cart: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+            ),
+            Close: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            ),
+            ChevronRight: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            ),
+            Info: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            ),
+            Plus: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            ),
+             Minus: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/></svg>
+            )
+        };
+
+        // --- Components ---
+
+        function Hero() {
+            return (
+                <div className="relative h-64 w-full overflow-hidden">
+                    <img 
+                        src="https://images.unsplash.com/photo-1559339352-11d035aa65de?q=80&w=1000&auto=format&fit=crop" 
+                        alt="Hero" 
+                        className="w-full h-full object-cover opacity-60"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950 to-transparent"></div>
+                    <div className="absolute bottom-0 left-0 p-6 w-full">
+                        <h2 className="text-xs tracking-[0.3em] uppercase text-amber-500 mb-2">Fine Dining Experience</h2>
+                        <h1 className="text-4xl font-serif font-light text-white tracking-widest">籍缇</h1>
+                        <p className="text-stone-400 text-xs mt-1 tracking-widest">JI TI · JAPANESE CUISINE</p>
+                    </div>
+                </div>
+            );
+        }
+
+        function CategoryNav({ activeCategory, onSelect }) {
+            return (
+                <div className="sticky top-0 z-40 bg-stone-950/95 backdrop-blur-sm border-b border-stone-800 py-4 px-4 overflow-x-auto hide-scrollbar flex gap-4">
+                    {CATEGORIES.map(cat => (
+                        <button
+                            key={cat.id}
+                            onClick={() => onSelect(cat.id)}
+                            className={`flex-shrink-0 flex flex-col items-center transition-all duration-300 ${
+                                activeCategory === cat.id ? 'text-amber-500' : 'text-stone-500 hover:text-stone-300'
+                            }`}
+                        >
+                            <span className="text-sm font-medium tracking-wide">{cat.name}</span>
+                            <span className="text-[10px] uppercase tracking-wider mt-1 opacity-70">{cat.label}</span>
+                            {activeCategory === cat.id && (
+                                <div className="h-0.5 w-full bg-amber-500 mt-1 shadow-[0_0_10px_rgba(245,158,11,0.5)]"></div>
+                            )}
+                        </button>
+                    ))}
+                </div>
+            );
+        }
+
+        function MenuItem({ item, onClick, onAdd }) {
+            return (
+                <div 
+                    onClick={onClick}
+                    className="flex gap-4 p-4 border-b border-stone-900/50 hover:bg-stone-900/30 transition-colors cursor-pointer animate-fade-in"
+                >
+                    <div className="w-24 h-24 flex-shrink-0 rounded-sm overflow-hidden bg-stone-900 relative">
+                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" loading="lazy" />
+                        {item.tags.length > 0 && (
+                            <div className="absolute top-0 left-0 bg-amber-900/80 text-amber-100 text-[9px] px-1.5 py-0.5">
+                                {item.tags[0]}
+                            </div>
+                        )}
+                    </div>
+                    <div className="flex-1 flex flex-col justify-between py-0.5">
+                        <div>
+                            <h3 className="text-lg font-serif text-stone-200 leading-tight">{item.name}</h3>
+                            <p className="text-xs text-stone-500 mt-1 font-light tracking-wide">{item.jpName}</p>
+                        </div>
+                        <div className="flex justify-between items-end mt-2">
+                            <span className="text-amber-500 font-medium">¥{item.price.toLocaleString()}</span>
+                            <button 
+                                onClick={(e) => { e.stopPropagation(); onAdd(item); }}
+                                className="w-8 h-8 rounded-full border border-stone-700 flex items-center justify-center text-stone-400 hover:text-amber-500 hover:border-amber-500 active:bg-amber-900/20 transition-all"
+                            >
+                                <Icons.Plus />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function ItemModal({ item, onClose, onAdd, cartQty }) {
+            if (!item) return null;
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+                    <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose}></div>
+                    <div className="relative w-full max-w-md bg-stone-900 rounded-lg overflow-hidden shadow-2xl animate-fade-in border border-stone-800">
+                        <button 
+                            onClick={onClose}
+                            className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center backdrop-blur-md"
+                        >
+                            <Icons.Close />
+                        </button>
+                        
+                        <div className="h-64 w-full relative">
+                            <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-stone-900 to-transparent"></div>
+                        </div>
+
+                        <div className="p-6 -mt-12 relative">
+                            <div className="flex justify-between items-start mb-2">
+                                <div>
+                                    <h2 className="text-2xl font-serif text-white mb-1">{item.name}</h2>
+                                    <p className="text-sm text-amber-500 tracking-wider">{item.jpName}</p>
+                                </div>
+                                <span className="text-xl text-stone-200">¥{item.price.toLocaleString()}</span>
+                            </div>
+
+                            <div className="h-px w-12 bg-stone-700 my-4"></div>
+
+                            <p className="text-stone-400 text-sm leading-relaxed font-light mb-8">
+                                {item.description}
+                            </p>
+
+                            <button 
+                                onClick={() => { onAdd(item); onClose(); }}
+                                className="w-full py-3 bg-amber-700 hover:bg-amber-600 text-white font-medium rounded-sm transition-colors flex items-center justify-center gap-2"
+                            >
+                                <span>加入选单</span>
+                                {cartQty > 0 && <span className="bg-white/20 px-2 py-0.5 rounded-full text-xs">现有 {cartQty}</span>}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function CartDrawer({ cart, onClose, onUpdateQty, onClear }) {
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+            return (
+                <div className="fixed inset-0 z-50 flex flex-col justify-end">
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
+                    <div className="relative w-full bg-stone-900 rounded-t-xl shadow-[0_-5px_30px_rgba(0,0,0,0.8)] border-t border-stone-800 max-h-[80vh] flex flex-col animate-fade-in">
+                        
+                        <div className="p-4 border-b border-stone-800 flex justify-between items-center">
+                            <h2 className="text-lg font-serif text-stone-200">已选菜品</h2>
+                            <button onClick={onClear} className="text-xs text-stone-500 hover:text-red-400">清空</button>
+                        </div>
+
+                        <div className="overflow-y-auto p-4 flex-1">
+                            {cart.length === 0 ? (
+                                <div className="text-center py-10 text-stone-600">
+                                    <p>暂未选择菜品</p>
+                                </div>
+                            ) : (
+                                cart.map(item => (
+                                    <div key={item.id} className="flex justify-between items-center mb-6 last:mb-0">
+                                        <div className="flex-1">
+                                            <div className="text-stone-200 font-serif">{item.name}</div>
+                                            <div className="text-xs text-stone-500">¥{item.price}</div>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <button 
+                                                onClick={() => onUpdateQty(item.id, -1)}
+                                                className="w-7 h-7 rounded-full border border-stone-700 flex items-center justify-center text-stone-400"
+                                            >
+                                                <Icons.Minus />
+                                            </button>
+                                            <span className="w-4 text-center text-stone-200 text-sm">{item.qty}</span>
+                                            <button 
+                                                onClick={() => onUpdateQty(item.id, 1)}
+                                                className="w-7 h-7 rounded-full border border-stone-700 flex items-center justify-center text-stone-400"
+                                            >
+                                                <Icons.Plus />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+
+                        <div className="p-6 bg-stone-950 border-t border-stone-800 safe-bottom">
+                            <div className="flex justify-between items-end mb-4">
+                                <span className="text-stone-400 text-sm">合计 (不含服务费)</span>
+                                <span className="text-2xl font-serif text-amber-500">¥{total.toLocaleString()}</span>
+                            </div>
+                            <button className="w-full py-3.5 bg-stone-200 hover:bg-white text-stone-900 font-bold tracking-widest rounded-sm transition-colors uppercase">
+                                确认点单
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- Main App ---
+
+        function App() {
+            const [activeCategory, setActiveCategory] = useState('omakase');
+            const [selectedItem, setSelectedItem] = useState(null);
+            const [cart, setCart] = useState([]);
+            const [isCartOpen, setIsCartOpen] = useState(false);
+
+            const filteredItems = useMemo(() => {
+                return MENU_ITEMS.filter(item => item.category === activeCategory);
+            }, [activeCategory]);
+
+            const addToCart = (item) => {
+                setCart(prev => {
+                    const existing = prev.find(i => i.id === item.id);
+                    if (existing) {
+                        return prev.map(i => i.id === item.id ? { ...i, qty: i.qty + 1 } : i);
+                    }
+                    return [...prev, { ...item, qty: 1 }];
+                });
+            };
+
+            const updateQty = (id, delta) => {
+                setCart(prev => {
+                    return prev.map(item => {
+                        if (item.id === id) {
+                            return { ...item, qty: Math.max(0, item.qty + delta) };
+                        }
+                        return item;
+                    }).filter(item => item.qty > 0);
+                });
+            };
+
+            const clearCart = () => setCart([]);
+
+            const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+
+            return (
+                <div className="max-w-md mx-auto min-h-screen bg-stone-950 shadow-2xl relative">
+                    <Hero />
+                    
+                    <CategoryNav 
+                        activeCategory={activeCategory} 
+                        onSelect={setActiveCategory} 
+                    />
+
+                    <div className="pb-32 px-2 pt-2">
+                        <div className="mb-4 ml-2 mt-2">
+                            <h3 className="text-stone-500 text-xs uppercase tracking-widest border-l-2 border-amber-600 pl-2">
+                                {CATEGORIES.find(c => c.id === activeCategory)?.label} Selection
+                            </h3>
+                        </div>
+                        
+                        {filteredItems.map(item => (
+                            <MenuItem 
+                                key={item.id} 
+                                item={item} 
+                                onClick={() => setSelectedItem(item)}
+                                onAdd={addToCart}
+                            />
+                        ))}
+                    </div>
+
+                    {/* Floating Cart Button */}
+                    {totalItems > 0 && (
+                        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-30 w-full max-w-md px-4">
+                            <button 
+                                onClick={() => setIsCartOpen(true)}
+                                className="w-full glass text-stone-100 py-4 px-6 rounded-full shadow-2xl flex justify-between items-center group border border-stone-800/50"
+                            >
+                                <div className="flex items-center gap-3">
+                                    <div className="bg-amber-600 text-white w-6 h-6 rounded-full text-xs flex items-center justify-center font-bold">
+                                        {totalItems}
+                                    </div>
+                                    <span className="text-sm tracking-wide">查看已选</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-stone-300 group-hover:text-white transition-colors">
+                                    <span className="text-sm">¥{cart.reduce((sum, i) => sum + (i.price * i.qty), 0).toLocaleString()}</span>
+                                    <Icons.ChevronRight />
+                                </div>
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Modals */}
+                    {selectedItem && (
+                        <ItemModal 
+                            item={selectedItem} 
+                            onClose={() => setSelectedItem(null)} 
+                            onAdd={addToCart}
+                            cartQty={cart.find(i => i.id === selectedItem.id)?.qty || 0}
+                        />
+                    )}
+
+                    {isCartOpen && (
+                        <CartDrawer 
+                            cart={cart} 
+                            onClose={() => setIsCartOpen(false)}
+                            onUpdateQty={updateQty}
+                            onClear={clearCart}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
